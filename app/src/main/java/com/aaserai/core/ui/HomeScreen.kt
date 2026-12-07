@@ -26,7 +26,6 @@ fun HomeScreen(vault: KeyVault) {
     var settings by remember { mutableStateOf(false) }
     var info by remember { mutableStateOf("جاهز. أضف مفتاح مزود مجاني من الإعدادات.") }
     var orKey by remember { mutableStateOf("") }
-    var groqKey by remember { mutableStateOf("") }
     var gemKey by remember { mutableStateOf("") }
     var geminiFreeTierConfirmed by remember { mutableStateOf(false) }
 
@@ -43,13 +42,12 @@ fun HomeScreen(vault: KeyVault) {
                 Text("أؤكد أن مشروع Gemini على الخطة المجانية فقط")
             }
             OutlinedTextField(orKey, { orKey = it }, Modifier.fillMaxWidth(), label = { Text("OpenRouter key") }, visualTransformation = PasswordVisualTransformation())
-            OutlinedTextField(groqKey, { groqKey = it }, Modifier.fillMaxWidth(), label = { Text("Groq key") }, visualTransformation = PasswordVisualTransformation())
+            Text("Groq متوقف في التبديل التلقائي حتى يتوفر نموذج موثق المجانية.")
             OutlinedTextField(gemKey, { gemKey = it }, Modifier.fillMaxWidth(), label = { Text("Gemini key") }, visualTransformation = PasswordVisualTransformation())
             Button(onClick = {
                 if (orKey.isNotBlank()) vault.put(Provider.OPENROUTER, orKey.trim())
-                if (groqKey.isNotBlank()) vault.put(Provider.GROQ, groqKey.trim())
                 if (gemKey.isNotBlank()) vault.put(Provider.GEMINI, gemKey.trim())
-                orKey = ""; groqKey = ""; gemKey = ""; info = "حُفظت المفاتيح المشفرة."
+                orKey = ""; gemKey = ""; info = "حُفظت المفاتيح المشفرة."
             }) { Text("حفظ المفاتيح") }
             Text("ترك الحقل فارغاً يبقي المفتاح المحفوظ كما هو.")
         } else {
@@ -65,7 +63,8 @@ fun HomeScreen(vault: KeyVault) {
                 scope.launch {
                     dao.insert(ChatMessage(role = "user", content = question))
                     try {
-                        val reply = withContext(Dispatchers.IO) { ProviderEngine({ provider -> if (provider == Provider.GEMINI && !geminiFreeTierConfirmed) null else vault.get(provider) }).ask(question) }
+                        val priorTurns = history.takeLast(20).map { ConversationTurn(it.role, it.content) }
+                        val reply = withContext(Dispatchers.IO) { ProviderEngine({ provider -> if (provider == Provider.GEMINI && !geminiFreeTierConfirmed) null else vault.get(provider) }).ask(question, priorTurns) }
                         dao.insert(ChatMessage(role = "assistant", content = reply.text))
                         info = "المزود: ${reply.provider} / ${reply.model}"
                     } catch (e: Exception) {
