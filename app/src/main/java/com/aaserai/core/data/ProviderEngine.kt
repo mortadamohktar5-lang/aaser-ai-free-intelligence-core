@@ -7,6 +7,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 
 data class AiReply(val provider: Provider, val model: String, val text: String)
 
@@ -25,7 +26,11 @@ class ProviderEngine(private val keyFor: (Provider) -> String?, private val clie
                     Provider.GEMINI -> gemini(model, apiKey, prompt)
                 }
                 if (answer.isNotBlank()) return AiReply(model.provider, model.id, answer)
-            } catch (e: Exception) { errors += "${model.provider}: ${e.message ?: "request failed"}" }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errors += "${model.provider}/${model.id}: ${e.javaClass.simpleName}"
+            }
         }
         throw IOException(if (errors.isEmpty()) "أضف مفتاح API لمزود مجاني." else "فشلت المحاولات المجانية: " + errors.joinToString(" | "))
     }
@@ -48,7 +53,7 @@ class ProviderEngine(private val keyFor: (Provider) -> String?, private val clie
     private fun execute(request: Request, parse: (JSONObject) -> String): String {
         client.newCall(request).execute().use { response ->
             val body = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${body.take(200)}")
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
             return parse(JSONObject(body))
         }
     }
