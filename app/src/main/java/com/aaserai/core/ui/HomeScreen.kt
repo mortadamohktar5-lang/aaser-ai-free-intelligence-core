@@ -28,6 +28,7 @@ fun HomeScreen(vault: KeyVault) {
     var orKey by remember { mutableStateOf("") }
     var groqKey by remember { mutableStateOf("") }
     var gemKey by remember { mutableStateOf("") }
+    var geminiFreeTierConfirmed by remember { mutableStateOf(false) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -36,6 +37,11 @@ fun HomeScreen(vault: KeyVault) {
         }
         if (settings) {
             Text("المفاتيح تحفظ مشفرة على هذا الجهاز")
+            Text("تنبيه التكلفة: لا يُسمح باستخدام Gemini إلا بعد تأكيد أن مشروع Google AI Studio مضبوط على Free Tier وأن الفوترة غير مفعلة.")
+            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                Checkbox(checked = geminiFreeTierConfirmed, onCheckedChange = { geminiFreeTierConfirmed = it })
+                Text("أؤكد أن مشروع Gemini على الخطة المجانية فقط")
+            }
             OutlinedTextField(orKey, { orKey = it }, Modifier.fillMaxWidth(), label = { Text("OpenRouter key") }, visualTransformation = PasswordVisualTransformation())
             OutlinedTextField(groqKey, { groqKey = it }, Modifier.fillMaxWidth(), label = { Text("Groq key") }, visualTransformation = PasswordVisualTransformation())
             OutlinedTextField(gemKey, { gemKey = it }, Modifier.fillMaxWidth(), label = { Text("Gemini key") }, visualTransformation = PasswordVisualTransformation())
@@ -59,7 +65,7 @@ fun HomeScreen(vault: KeyVault) {
                 scope.launch {
                     dao.insert(ChatMessage(role = "user", content = question))
                     try {
-                        val reply = withContext(Dispatchers.IO) { ProviderEngine({ vault.get(it) }).ask(question) }
+                        val reply = withContext(Dispatchers.IO) { ProviderEngine({ provider -> if (provider == Provider.GEMINI && !geminiFreeTierConfirmed) null else vault.get(provider) }).ask(question) }
                         dao.insert(ChatMessage(role = "assistant", content = reply.text))
                         info = "المزود: ${reply.provider} / ${reply.model}"
                     } catch (e: Exception) {
