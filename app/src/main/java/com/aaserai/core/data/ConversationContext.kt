@@ -8,8 +8,8 @@ object ConversationContext {
     fun withCurrentPrompt(history: List<ConversationTurn>, prompt: String): List<ConversationTurn> {
         val recent = history.asSequence()
             .filter { (it.role == "user" || it.role == "assistant") && it.content.isNotBlank() }
-            .takeLast(MAX_HISTORY_TURNS)
             .toList()
+            .takeLast(MAX_HISTORY_TURNS)
         return recent + ConversationTurn("user", prompt)
     }
 }
