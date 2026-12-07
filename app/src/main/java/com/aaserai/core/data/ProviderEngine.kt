@@ -1,0 +1,55 @@
+package com.aaserai.core.data
+
+import okhttp3.*
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+data class AiReply(val provider: Provider, val model: String, val text: String)
+
+class ProviderEngine(private val keyFor: (Provider) -> String?, private val client: OkHttpClient = OkHttpClient.Builder().callTimeout(60, TimeUnit.SECONDS).build()) {
+    private val jsonType = "application/json; charset=utf-8".toMediaType()
+
+    fun ask(prompt: String): AiReply {
+        require(prompt.isNotBlank())
+        val errors = mutableListOf<String>()
+        for (model in FreeModelCatalog.models) {
+            val apiKey = keyFor(model.provider)?.takeIf { it.isNotBlank() } ?: continue
+            try {
+                val answer = when (model.provider) {
+                    Provider.OPENROUTER -> openAi("https://openrouter.ai/api/v1/chat/completions", model, apiKey, prompt)
+                    Provider.GROQ -> openAi("https://api.groq.com/openai/v1/chat/completions", model, apiKey, prompt)
+                    Provider.GEMINI -> gemini(model, apiKey, prompt)
+                }
+                if (answer.isNotBlank()) return AiReply(model.provider, model.id, answer)
+            } catch (e: Exception) { errors += "${model.provider}: ${e.message ?: "request failed"}" }
+        }
+        throw IOException(if (errors.isEmpty()) "أضف مفتاح API لمزود مجاني." else "فشلت المحاولات المجانية: " + errors.joinToString(" | "))
+    }
+
+    private fun openAi(url: String, model: FreeModel, key: String, prompt: String): String {
+        check(FreeModelCatalog.isAllowed(model.provider, model.id))
+        val json = JSONObject().put("model", model.id).put("messages", JSONArray().put(JSONObject().put("role", "user").put("content", prompt)))
+        val request = Request.Builder().url(url).header("Authorization", "Bearer $key").post(json.toString().toRequestBody(jsonType)).build()
+        return execute(request) { it.getJSONArray("choices").getJSONObject(0).getJSONObject("message").getString("content") }
+    }
+
+    private fun gemini(model: FreeModel, key: String, prompt: String): String {
+        check(FreeModelCatalog.isAllowed(model.provider, model.id))
+        val url = "https://generativelanguage.googleapis.com/v1beta/models/${model.id}:generateContent"
+        val json = JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt)))))
+        val request = Request.Builder().url(url).header("x-goog-api-key", key).post(json.toString().toRequestBody(jsonType)).build()
+        return execute(request) { it.getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text") }
+    }
+
+    private fun execute(request: Request, parse: (JSONObject) -> String): String {
+        client.newCall(request).execute().use { response ->
+            val body = response.body?.string().orEmpty()
+            if (!response.isSuccessful) throw IOException("HTTP ${response.code}: ${body.take(200)}")
+            return parse(JSONObject(body))
+        }
+    }
+}
