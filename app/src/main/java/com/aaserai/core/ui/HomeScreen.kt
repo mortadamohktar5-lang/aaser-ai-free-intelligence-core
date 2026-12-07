@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.aaserai.core.data.*
@@ -35,9 +36,9 @@ fun HomeScreen(vault: KeyVault) {
         }
         if (settings) {
             Text("المفاتيح تحفظ مشفرة على هذا الجهاز")
-            OutlinedTextField(orKey, { orKey = it }, Modifier.fillMaxWidth(), label = { Text("OpenRouter key") })
-            OutlinedTextField(groqKey, { groqKey = it }, Modifier.fillMaxWidth(), label = { Text("Groq key") })
-            OutlinedTextField(gemKey, { gemKey = it }, Modifier.fillMaxWidth(), label = { Text("Gemini key") })
+            OutlinedTextField(orKey, { orKey = it }, Modifier.fillMaxWidth(), label = { Text("OpenRouter key") }, visualTransformation = PasswordVisualTransformation())
+            OutlinedTextField(groqKey, { groqKey = it }, Modifier.fillMaxWidth(), label = { Text("Groq key") }, visualTransformation = PasswordVisualTransformation())
+            OutlinedTextField(gemKey, { gemKey = it }, Modifier.fillMaxWidth(), label = { Text("Gemini key") }, visualTransformation = PasswordVisualTransformation())
             Button(onClick = {
                 if (orKey.isNotBlank()) vault.put(Provider.OPENROUTER, orKey.trim())
                 if (groqKey.isNotBlank()) vault.put(Provider.GROQ, groqKey.trim())
