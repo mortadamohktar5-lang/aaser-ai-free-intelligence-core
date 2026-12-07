@@ -3,11 +3,13 @@ package com.aaserai.core.ui
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -87,13 +89,12 @@ fun HomeScreen(vault: KeyVault) {
             bottomBar = {
                 Surface(color = Color.White, shadowElevation = 8.dp) {
                     Column(Modifier.fillMaxWidth().navigationBarsPadding().imePadding().padding(horizontal = 12.dp, vertical = 8.dp)) {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            TaskMode.entries.forEach { task ->
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            items(TaskMode.entries) { task ->
                                 FilterChip(
                                     selected = mode == task,
                                     onClick = { mode = task },
-                                    label = { Text(task.title, maxLines = 1) },
-                                    modifier = Modifier
+                                    label = { Text(task.title, maxLines = 1) }
                                 )
                             }
                         }
