@@ -194,8 +194,7 @@ fun HomeScreen(vault: KeyVault) {
                         Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 4.dp)) {
                             Text("مساحة أفكارك تبدأ هنا", color = Color(0xFF8A6A3D), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                             Spacer(Modifier.height(8.dp))
-                            Text("ماذا يمكنني أن
-أنجز لك اليوم؟", color = Ink, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineLarge.lineHeight)
+                            Text("ماذا يمكنني أن\\nأنجز لك اليوم؟", color = Ink, style = MaterialTheme.typography.headlineLarge, fontWeight = FontWeight.ExtraBold, lineHeight = MaterialTheme.typography.headlineLarge.lineHeight)
                             Spacer(Modifier.height(8.dp))
                             Text("اسأل، ابتكر، تعلّم، واكتب. حوّل أفكارك إلى نتائج بخطوة واحدة.", color = Color(0xFF77736D), style = MaterialTheme.typography.bodyMedium)
                         }
